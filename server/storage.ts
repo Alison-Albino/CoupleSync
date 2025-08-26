@@ -1,11 +1,17 @@
 import {
   users,
+  groups,
+  profiles,
   events,
   lists,
   listItems,
   messages,
   type User,
-  type UpsertUser,
+  type InsertUser,
+  type Group,
+  type InsertGroup,
+  type Profile,
+  type InsertProfile,
   type Event,
   type InsertEvent,
   type List,
@@ -20,21 +26,32 @@ import { eq, desc, and } from "drizzle-orm";
 
 // Interface for storage operations
 export interface IStorage {
-  // User operations (IMPORTANT) these user operations are mandatory for Replit Auth.
+  // User operations
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
   getUser(id: string): Promise<User | undefined>;
-  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Group operations
+  createGroup(group: InsertGroup): Promise<Group>;
+  getGroup(id: string): Promise<Group | undefined>;
+  
+  // Profile operations
+  getProfiles(groupId: string): Promise<Profile[]>;
+  createProfile(profile: InsertProfile): Promise<Profile>;
+  getProfile(id: string): Promise<Profile | undefined>;
+  updateProfile(profileId: string, profile: Partial<InsertProfile>): Promise<Profile | undefined>;
   
   // Event operations
-  getEvents(userId: string): Promise<Event[]>;
-  createEvent(userId: string, event: InsertEvent): Promise<Event>;
-  updateEvent(eventId: string, userId: string, event: Partial<InsertEvent>): Promise<Event | undefined>;
-  deleteEvent(eventId: string, userId: string): Promise<boolean>;
+  getEvents(groupId: string): Promise<Event[]>;
+  createEvent(groupId: string, profileId: string | null, event: InsertEvent): Promise<Event>;
+  updateEvent(eventId: string, groupId: string, event: Partial<InsertEvent>): Promise<Event | undefined>;
+  deleteEvent(eventId: string, groupId: string): Promise<boolean>;
   
   // List operations
-  getLists(userId: string): Promise<(List & { items: ListItem[] })[]>;
-  createList(userId: string, list: InsertList): Promise<List>;
-  updateList(listId: string, userId: string, list: Partial<InsertList>): Promise<List | undefined>;
-  deleteList(listId: string, userId: string): Promise<boolean>;
+  getLists(groupId: string): Promise<(List & { items: ListItem[] })[]>;
+  createList(groupId: string, profileId: string | null, list: InsertList): Promise<List>;
+  updateList(listId: string, groupId: string, list: Partial<InsertList>): Promise<List | undefined>;
+  deleteList(listId: string, groupId: string): Promise<boolean>;
   
   // List item operations
   getListItems(listId: string): Promise<ListItem[]>;
@@ -43,75 +60,118 @@ export interface IStorage {
   deleteListItem(itemId: string): Promise<boolean>;
   
   // Message operations
-  getMessages(userId: string): Promise<Message[]>;
-  createMessage(userId: string, message: InsertMessage): Promise<Message>;
+  getMessages(groupId: string): Promise<Message[]>;
+  createMessage(groupId: string, profileId: string | null, message: InsertMessage): Promise<Message>;
 }
 
 export class DatabaseStorage implements IStorage {
-  // User operations (IMPORTANT) these user operations are mandatory for Replit Auth.
+  // User operations
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const [newUser] = await db
+      .insert(users)
+      .values(user)
+      .returning();
+    return newUser;
+  }
+
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
-  async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
+  // Group operations
+  async createGroup(group: InsertGroup): Promise<Group> {
+    const [newGroup] = await db
+      .insert(groups)
+      .values(group)
       .returning();
-    return user;
+    return newGroup;
+  }
+
+  async getGroup(id: string): Promise<Group | undefined> {
+    const [group] = await db.select().from(groups).where(eq(groups.id, id));
+    return group;
+  }
+
+  // Profile operations
+  async getProfiles(groupId: string): Promise<Profile[]> {
+    return await db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.groupId, groupId))
+      .orderBy(desc(profiles.createdAt));
+  }
+
+  async createProfile(profile: InsertProfile): Promise<Profile> {
+    const [newProfile] = await db
+      .insert(profiles)
+      .values(profile)
+      .returning();
+    return newProfile;
+  }
+
+  async getProfile(id: string): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
+    return profile;
+  }
+
+  async updateProfile(profileId: string, profile: Partial<InsertProfile>): Promise<Profile | undefined> {
+    const [updatedProfile] = await db
+      .update(profiles)
+      .set(profile)
+      .where(eq(profiles.id, profileId))
+      .returning();
+    return updatedProfile;
   }
 
   // Event operations
-  async getEvents(userId: string): Promise<Event[]> {
+  async getEvents(groupId: string): Promise<Event[]> {
     return await db
       .select()
       .from(events)
-      .where(eq(events.userId, userId))
+      .where(eq(events.groupId, groupId))
       .orderBy(desc(events.date));
   }
 
-  async createEvent(userId: string, event: InsertEvent): Promise<Event> {
+  async createEvent(groupId: string, profileId: string | null, event: InsertEvent): Promise<Event> {
     const [newEvent] = await db
       .insert(events)
-      .values({ ...event, userId })
+      .values({ ...event, groupId, profileId })
       .returning();
     return newEvent;
   }
 
-  async updateEvent(eventId: string, userId: string, event: Partial<InsertEvent>): Promise<Event | undefined> {
+  async updateEvent(eventId: string, groupId: string, event: Partial<InsertEvent>): Promise<Event | undefined> {
     const [updatedEvent] = await db
       .update(events)
       .set(event)
-      .where(and(eq(events.id, eventId), eq(events.userId, userId)))
+      .where(and(eq(events.id, eventId), eq(events.groupId, groupId)))
       .returning();
     return updatedEvent;
   }
 
-  async deleteEvent(eventId: string, userId: string): Promise<boolean> {
+  async deleteEvent(eventId: string, groupId: string): Promise<boolean> {
     const result = await db
       .delete(events)
-      .where(and(eq(events.id, eventId), eq(events.userId, userId)));
-    return result.rowCount > 0;
+      .where(and(eq(events.id, eventId), eq(events.groupId, groupId)));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // List operations
-  async getLists(userId: string): Promise<(List & { items: ListItem[] })[]> {
-    const userLists = await db
+  async getLists(groupId: string): Promise<(List & { items: ListItem[] })[]> {
+    const groupLists = await db
       .select()
       .from(lists)
-      .where(eq(lists.userId, userId))
+      .where(eq(lists.groupId, groupId))
       .orderBy(desc(lists.createdAt));
 
     const listsWithItems = await Promise.all(
-      userLists.map(async (list) => {
+      groupLists.map(async (list) => {
         const items = await this.getListItems(list.id);
         return { ...list, items };
       })
@@ -120,28 +180,28 @@ export class DatabaseStorage implements IStorage {
     return listsWithItems;
   }
 
-  async createList(userId: string, list: InsertList): Promise<List> {
+  async createList(groupId: string, profileId: string | null, list: InsertList): Promise<List> {
     const [newList] = await db
       .insert(lists)
-      .values({ ...list, userId })
+      .values({ ...list, groupId, profileId })
       .returning();
     return newList;
   }
 
-  async updateList(listId: string, userId: string, list: Partial<InsertList>): Promise<List | undefined> {
+  async updateList(listId: string, groupId: string, list: Partial<InsertList>): Promise<List | undefined> {
     const [updatedList] = await db
       .update(lists)
       .set(list)
-      .where(and(eq(lists.id, listId), eq(lists.userId, userId)))
+      .where(and(eq(lists.id, listId), eq(lists.groupId, groupId)))
       .returning();
     return updatedList;
   }
 
-  async deleteList(listId: string, userId: string): Promise<boolean> {
+  async deleteList(listId: string, groupId: string): Promise<boolean> {
     const result = await db
       .delete(lists)
-      .where(and(eq(lists.id, listId), eq(lists.userId, userId)));
-    return result.rowCount > 0;
+      .where(and(eq(lists.id, listId), eq(lists.groupId, groupId)));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // List item operations
@@ -174,22 +234,22 @@ export class DatabaseStorage implements IStorage {
     const result = await db
       .delete(listItems)
       .where(eq(listItems.id, itemId));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Message operations
-  async getMessages(userId: string): Promise<Message[]> {
+  async getMessages(groupId: string): Promise<Message[]> {
     return await db
       .select()
       .from(messages)
-      .where(eq(messages.userId, userId))
+      .where(eq(messages.groupId, groupId))
       .orderBy(desc(messages.createdAt));
   }
 
-  async createMessage(userId: string, message: InsertMessage): Promise<Message> {
+  async createMessage(groupId: string, profileId: string | null, message: InsertMessage): Promise<Message> {
     const [newMessage] = await db
       .insert(messages)
-      .values({ ...message, userId })
+      .values({ ...message, groupId, profileId })
       .returning();
     return newMessage;
   }

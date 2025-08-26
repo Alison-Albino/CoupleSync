@@ -1,54 +1,59 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertEventSchema, insertListSchema, insertListItemSchema, insertMessageSchema } from "@shared/schema";
+import { setupAuth, requireAuth } from "./auth";
+import { insertEventSchema, insertListSchema, insertListItemSchema, insertMessageSchema, profileSchema } from "@shared/schema";
 import { z } from "zod";
 
-export async function registerRoutes(app: Express): Promise<Server> {
+export function registerRoutes(app: Express): Server {
   // Auth middleware
-  await setupAuth(app);
+  setupAuth(app);
 
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  // Profile routes
+  app.get('/api/profiles', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
+      const profiles = await storage.getProfiles(req.user.groupId);
+      res.json(profiles);
     } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+      console.error("Error fetching profiles:", error);
+      res.status(500).json({ message: "Failed to fetch profiles" });
     }
   });
 
-  // Update user profile (partner name, anniversary)
-  app.patch('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.post('/api/profiles', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const { partnerName, anniversaryDate } = req.body;
-      
-      const user = await storage.upsertUser({
-        id: userId,
-        email: req.user.claims.email,
-        firstName: req.user.claims.first_name,
-        lastName: req.user.claims.last_name,
-        profileImageUrl: req.user.claims.profile_image_url,
-        partnerName,
-        anniversaryDate,
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
+      const profileData = profileSchema.parse(req.body);
+      const profile = await storage.createProfile({
+        groupId: req.user.groupId,
+        userId: req.user.id,
+        name: profileData.name,
+        avatar: profileData.avatar || "👤",
+        isActive: true,
       });
-      
-      res.json(user);
+      res.json(profile);
     } catch (error) {
-      console.error("Error updating user:", error);
-      res.status(500).json({ message: "Failed to update user" });
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid profile data", errors: error.errors });
+      } else {
+        console.error("Error creating profile:", error);
+        res.status(500).json({ message: "Failed to create profile" });
+      }
     }
   });
 
   // Event routes
-  app.get('/api/events', isAuthenticated, async (req: any, res) => {
+  app.get('/api/events', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const events = await storage.getEvents(userId);
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
+      const events = await storage.getEvents(req.user.groupId);
       res.json(events);
     } catch (error) {
       console.error("Error fetching events:", error);
@@ -56,11 +61,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/events', isAuthenticated, async (req: any, res) => {
+  app.post('/api/events', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
       const eventData = insertEventSchema.parse(req.body);
-      const event = await storage.createEvent(userId, eventData);
+      const { profileId } = req.body;
+      const event = await storage.createEvent(req.user.groupId, profileId || null, eventData);
       res.json(event);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -72,12 +80,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/events/:id', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/events/:id', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
       const eventId = req.params.id;
       const eventData = insertEventSchema.partial().parse(req.body);
-      const event = await storage.updateEvent(eventId, userId, eventData);
+      const event = await storage.updateEvent(eventId, req.user.groupId, eventData);
       
       if (!event) {
         return res.status(404).json({ message: "Event not found" });
@@ -94,11 +104,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/events/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/events/:id', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
       const eventId = req.params.id;
-      const success = await storage.deleteEvent(eventId, userId);
+      const success = await storage.deleteEvent(eventId, req.user.groupId);
       
       if (!success) {
         return res.status(404).json({ message: "Event not found" });
@@ -112,10 +124,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // List routes
-  app.get('/api/lists', isAuthenticated, async (req: any, res) => {
+  app.get('/api/lists', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const lists = await storage.getLists(userId);
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
+      const lists = await storage.getLists(req.user.groupId);
       res.json(lists);
     } catch (error) {
       console.error("Error fetching lists:", error);
@@ -123,11 +137,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/lists', isAuthenticated, async (req: any, res) => {
+  app.post('/api/lists', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
       const listData = insertListSchema.parse(req.body);
-      const list = await storage.createList(userId, listData);
+      const { profileId } = req.body;
+      const list = await storage.createList(req.user.groupId, profileId || null, listData);
       res.json(list);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -139,12 +156,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/lists/:id', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/lists/:id', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
       const listId = req.params.id;
       const listData = insertListSchema.partial().parse(req.body);
-      const list = await storage.updateList(listId, userId, listData);
+      const list = await storage.updateList(listId, req.user.groupId, listData);
       
       if (!list) {
         return res.status(404).json({ message: "List not found" });
@@ -161,11 +180,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/lists/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/lists/:id', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
       const listId = req.params.id;
-      const success = await storage.deleteList(listId, userId);
+      const success = await storage.deleteList(listId, req.user.groupId);
       
       if (!success) {
         return res.status(404).json({ message: "List not found" });
@@ -179,7 +200,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // List item routes
-  app.get('/api/lists/:listId/items', isAuthenticated, async (req: any, res) => {
+  app.get('/api/lists/:listId/items', requireAuth, async (req: any, res) => {
     try {
       const listId = req.params.listId;
       const items = await storage.getListItems(listId);
@@ -190,7 +211,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/lists/:listId/items', isAuthenticated, async (req: any, res) => {
+  app.post('/api/lists/:listId/items', requireAuth, async (req: any, res) => {
     try {
       const listId = req.params.listId;
       const itemData = insertListItemSchema.parse(req.body);
@@ -206,7 +227,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/lists/:listId/items/:itemId', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/lists/:listId/items/:itemId', requireAuth, async (req: any, res) => {
     try {
       const itemId = req.params.itemId;
       const itemData = insertListItemSchema.partial().parse(req.body);
@@ -227,7 +248,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/lists/:listId/items/:itemId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/lists/:listId/items/:itemId', requireAuth, async (req: any, res) => {
     try {
       const itemId = req.params.itemId;
       const success = await storage.deleteListItem(itemId);
@@ -244,10 +265,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Message routes
-  app.get('/api/messages', isAuthenticated, async (req: any, res) => {
+  app.get('/api/messages', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const messages = await storage.getMessages(userId);
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
+      const messages = await storage.getMessages(req.user.groupId);
       res.json(messages);
     } catch (error) {
       console.error("Error fetching messages:", error);
@@ -255,11 +278,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/messages', isAuthenticated, async (req: any, res) => {
+  app.post('/api/messages', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      if (!req.user.groupId) {
+        return res.status(400).json({ message: "User not in a group" });
+      }
       const messageData = insertMessageSchema.parse(req.body);
-      const message = await storage.createMessage(userId, messageData);
+      const { profileId } = req.body;
+      const message = await storage.createMessage(req.user.groupId, profileId || null, messageData);
       res.json(message);
     } catch (error) {
       if (error instanceof z.ZodError) {

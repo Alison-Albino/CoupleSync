@@ -162,3 +162,69 @@
   background: linear-gradient(135deg, var(--neuma-accent), var(--neuma-secondary)) !important;
   color: white !important;
 }
+
+/* Auth page styles */
+.auth-feature-card {
+  transition: all 0.3s ease;
+}
+
+.auth-feature-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(139, 92, 246, 0.15);
+}
+
+.auth-input {
+  @apply bg-white/70 dark:bg-gray-800/70 backdrop-blur-sm border border-white/30 focus:border-purple-400 focus:ring-2 focus:ring-purple-400/20 transition-all duration-200;
+}
+
+.auth-button {
+  @apply bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:via-purple-600 hover:to-indigo-600 text-white font-semibold transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105;
+}
+
+/* Profile page styles */
+.profile-card {
+  width: 180px;
+  height: 200px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.profile-card:hover {
+  transform: translateY(-8px) scale(1.05);
+}
+
+/* Neumorphism shadow utilities */
+.shadow-neumorphism {
+  box-shadow: 
+    6px 6px 16px rgba(163, 177, 198, 0.6),
+    -6px -6px 16px rgba(255, 255, 255, 0.8);
+}
+
+.shadow-neumorphism-hover {
+  box-shadow: 
+    10px 10px 25px rgba(163, 177, 198, 0.7),
+    -10px -10px 25px rgba(255, 255, 255, 0.9);
+}
+
+.shadow-neumorphism-large {
+  box-shadow: 
+    12px 12px 30px rgba(163, 177, 198, 0.8),
+    -12px -12px 30px rgba(255, 255, 255, 1);
+}
+
+.dark .shadow-neumorphism {
+  box-shadow: 
+    6px 6px 16px rgba(0, 0, 0, 0.6),
+    -6px -6px 16px rgba(55, 65, 81, 0.3);
+}
+
+.dark .shadow-neumorphism-hover {
+  box-shadow: 
+    10px 10px 25px rgba(0, 0, 0, 0.7),
+    -10px -10px 25px rgba(55, 65, 81, 0.4);
+}
+
+.dark .shadow-neumorphism-large {
+  box-shadow: 
+    12px 12px 30px rgba(0, 0, 0, 0.8),
+    -12px -12px 30px rgba(55, 65, 81, 0.5);
+}

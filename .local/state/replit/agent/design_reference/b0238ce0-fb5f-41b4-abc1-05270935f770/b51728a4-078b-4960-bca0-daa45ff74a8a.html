@@ -1,0 +1,602 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Couple Calendar - Collaborative Calendar for Couples</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'neuma-bg': '#f0f0f3',
+                        'neuma-surface': '#e8e8ed',
+                        'neuma-accent': '#ff6b9d',
+                        'neuma-secondary': '#6c63ff',
+                        'neuma-text': '#5a5a5a',
+                        'neuma-success': '#4ecdc4',
+                        'neuma-light': '#ffffff',
+                    },
+                    boxShadow: {
+                        'neuma': '8px 8px 16px #d1d1d6, -8px -8px 16px #ffffff',
+                        'neuma-inset': 'inset 6px 6px 12px #d1d1d6, inset -6px -6px 12px #ffffff',
+                        'neuma-small': '4px 4px 8px #d1d1d6, -4px -4px 8px #ffffff',
+                        'neuma-hover': '12px 12px 24px #d1d1d6, -12px -12px 24px #ffffff',
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        .neuma-card {
+            background: linear-gradient(145deg, #f0f0f3, #e8e8ed);
+            transition: all 0.3s ease;
+        }
+        .neuma-card:hover {
+            box-shadow: 12px 12px 24px #d1d1d6, -12px -12px 24px #ffffff;
+        }
+        .neuma-button {
+            background: linear-gradient(145deg, #f0f0f3, #e8e8ed);
+            transition: all 0.2s ease;
+        }
+        .neuma-button:hover {
+            background: linear-gradient(145deg, #e8e8ed, #d8d8dd);
+        }
+        .neuma-button:active {
+            box-shadow: inset 6px 6px 12px #d1d1d6, inset -6px -6px 12px #ffffff;
+        }
+        .neuma-input {
+            background: #f0f0f3;
+            box-shadow: inset 6px 6px 12px #d1d1d6, inset -6px -6px 12px #ffffff;
+            border: none;
+            outline: none;
+        }
+        .neuma-input:focus {
+            box-shadow: inset 4px 4px 8px #d1d1d6, inset -4px -4px 8px #ffffff;
+        }
+        .gradient-accent {
+            background: linear-gradient(135deg, #ff6b9d, #6c63ff);
+        }
+        .app-screen {
+            display: none;
+        }
+        .app-screen.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-neuma-bg font-inter min-h-screen">
+
+    <!-- @COMPONENT: LoginScreen -->
+    <div id="loginScreen" class="app-screen active">
+        <div class="min-h-screen flex items-center justify-center px-4 py-8">
+            <div class="neuma-card shadow-neuma rounded-3xl p-8 w-full max-w-md">
+                <!-- @COMPONENT: LoginHeader -->
+                <div class="text-center mb-8">
+                    <div class="neuma-card shadow-neuma-small rounded-2xl w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                        <i class="fas fa-heart text-3xl text-neuma-accent"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-neuma-text mb-2">Couple Calendar</h1>
+                    <p class="text-neuma-text opacity-70">Your shared moments, together</p>
+                </div>
+                <!-- @END_COMPONENT: LoginHeader -->
+
+                <!-- @COMPONENT: LoginForm -->
+                <form class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-neuma-text mb-2">Email</label>
+                        <input type="email" class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text" placeholder="your@email.com" data-mock="true">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-neuma-text mb-2">Password</label>
+                        <input type="password" class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text" placeholder="••••••••" data-mock="true">
+                    </div>
+                    
+                    <button type="button" onclick="showScreen('dashboardScreen')" class="w-full gradient-accent text-white py-3 rounded-xl font-semibold shadow-neuma-small hover:shadow-neuma transition-all duration-200">
+                        Sign In Together
+                    </button>
+                    
+                    <div class="text-center">
+                        <button type="button" onclick="showScreen('registerScreen')" class="text-neuma-secondary text-sm hover:underline">
+                            Create Couple Account
+                        </button>
+                    </div>
+                </form>
+                <!-- @END_COMPONENT: LoginForm -->
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: LoginScreen -->
+
+    <!-- @COMPONENT: RegisterScreen -->
+    <div id="registerScreen" class="app-screen">
+        <div class="min-h-screen flex items-center justify-center px-4 py-8">
+            <div class="neuma-card shadow-neuma rounded-3xl p-8 w-full max-w-md">
+                <div class="text-center mb-8">
+                    <div class="neuma-card shadow-neuma-small rounded-2xl w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                        <i class="fas fa-users text-3xl text-neuma-secondary"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-neuma-text mb-2">Create Couple Account</h1>
+                    <p class="text-neuma-text opacity-70">Start your journey together</p>
+                </div>
+
+                <form class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-neuma-text mb-2">Partner 1 Name</label>
+                            <input type="text" class="neuma-input w-full px-3 py-2 rounded-xl text-neuma-text text-sm" placeholder="Alex" data-mock="true">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-neuma-text mb-2">Partner 2 Name</label>
+                            <input type="text" class="neuma-input w-full px-3 py-2 rounded-xl text-neuma-text text-sm" placeholder="Jamie" data-mock="true">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-neuma-text mb-2">Shared Email</label>
+                        <input type="email" class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text" placeholder="couple@email.com" data-mock="true">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-neuma-text mb-2">Password</label>
+                        <input type="password" class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text" placeholder="••••••••" data-mock="true">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-neuma-text mb-2">Anniversary Date</label>
+                        <input type="date" class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text" data-mock="true">
+                    </div>
+                    
+                    <button type="button" onclick="showScreen('dashboardScreen')" class="w-full gradient-accent text-white py-3 rounded-xl font-semibold shadow-neuma-small hover:shadow-neuma transition-all duration-200">
+                        Create Our Account
+                    </button>
+                    
+                    <div class="text-center">
+                        <button type="button" onclick="showScreen('loginScreen')" class="text-neuma-secondary text-sm hover:underline">
+                            Already have an account?
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: RegisterScreen -->
+
+    <!-- @COMPONENT: DashboardScreen -->
+    <div id="dashboardScreen" class="app-screen">
+        <!-- @COMPONENT: Header -->
+        <header class="bg-neuma-bg border-b border-neuma-surface p-4">
+            <div class="max-w-6xl mx-auto flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <div class="neuma-card shadow-neuma-small rounded-xl w-12 h-12 flex items-center justify-center">
+                        <i class="fas fa-heart text-xl text-neuma-accent"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-neuma-text">Couple Calendar</h1>
+                        <p class="text-sm text-neuma-text opacity-70" data-bind="couple.names">Alex & Jamie</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <!-- @COMPONENT: NavigationTabs -->
+                    <nav class="flex space-x-2">
+                        <button onclick="showTab('calendar')" id="calendarTab" class="neuma-button shadow-neuma-small px-4 py-2 rounded-xl text-neuma-text font-medium tab-active">
+                            <i class="fas fa-calendar mr-2"></i>Calendar
+                        </button>
+                        <button onclick="showTab('lists')" id="listsTab" class="neuma-button shadow-neuma-small px-4 py-2 rounded-xl text-neuma-text font-medium">
+                            <i class="fas fa-list mr-2"></i>Lists
+                        </button>
+                        <button onclick="showTab('chat')" id="chatTab" class="neuma-button shadow-neuma-small px-4 py-2 rounded-xl text-neuma-text font-medium">
+                            <i class="fas fa-comments mr-2"></i>Chat
+                        </button>
+                    </nav>
+                    <!-- @END_COMPONENT: NavigationTabs -->
+                    
+                    <button onclick="showScreen('loginScreen')" class="neuma-button shadow-neuma-small p-3 rounded-xl text-neuma-text">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+        <!-- @END_COMPONENT: Header -->
+
+        <!-- @COMPONENT: CalendarTab -->
+        <div id="calendarContent" class="tab-content active p-6">
+            <div class="max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- @COMPONENT: CalendarView -->
+                    <div class="lg:col-span-2">
+                        <div class="neuma-card shadow-neuma rounded-2xl p-6">
+                            <div class="flex justify-between items-center mb-6">
+                                <h2 class="text-xl font-bold text-neuma-text">December 2024</h2>
+                                <div class="flex space-x-2">
+                                    <button class="neuma-button shadow-neuma-small p-2 rounded-xl text-neuma-text">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <button class="neuma-button shadow-neuma-small p-2 rounded-xl text-neuma-text">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Calendar Grid -->
+                            <div class="grid grid-cols-7 gap-2 mb-4">
+                                <div class="text-center text-sm font-medium text-neuma-text opacity-70 p-2">Sun</div>
+                                <div class="text-center text-sm font-medium text-neuma-text opacity-70 p-2">Mon</div>
+                                <div class="text-center text-sm font-medium text-neuma-text opacity-70 p-2">Tue</div>
+                                <div class="text-center text-sm font-medium text-neuma-text opacity-70 p-2">Wed</div>
+                                <div class="text-center text-sm font-medium text-neuma-text opacity-70 p-2">Thu</div>
+                                <div class="text-center text-sm font-medium text-neuma-text opacity-70 p-2">Fri</div>
+                                <div class="text-center text-sm font-medium text-neuma-text opacity-70 p-2">Sat</div>
+                                
+                                <!-- @MAP: calendarDays.map(day => ( -->
+                                <div class="aspect-square"></div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text hover:bg-neuma-accent hover:text-white transition-colors">
+                                        1
+                                    </div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">2</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">3</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">4</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">5</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">6</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">7</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">8</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">9</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">10</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">11</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">12</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">13</div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="bg-gradient-to-br from-neuma-accent to-neuma-secondary rounded-lg h-full flex items-center justify-center text-sm text-white font-semibold shadow-neuma-small">
+                                        14
+                                        <div class="absolute mt-6 text-xs">❤️</div>
+                                    </div>
+                                </div>
+                                <div class="aspect-square p-1">
+                                    <div class="neuma-button shadow-neuma-small rounded-lg h-full flex items-center justify-center text-sm text-neuma-text">15</div>
+                                </div>
+                                <!-- Continue pattern for remaining days -->
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: CalendarView -->
+
+                    <!-- @COMPONENT: EventsSidebar -->
+                    <div class="space-y-6">
+                        <!-- Quick Add Event -->
+                        <div class="neuma-card shadow-neuma rounded-2xl p-6">
+                            <h3 class="text-lg font-semibold text-neuma-text mb-4">Quick Add Event</h3>
+                            <form class="space-y-4">
+                                <input type="text" placeholder="Event title" class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text" data-mock="true">
+                                <input type="date" class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text" data-mock="true">
+                                <select class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text">
+                                    <option data-mock="true">Anniversary</option>
+                                    <option data-mock="true">Date Night</option>
+                                    <option data-mock="true">Special Moment</option>
+                                    <option data-mock="true">Travel</option>
+                                </select>
+                                <button type="button" class="w-full gradient-accent text-white py-3 rounded-xl font-semibold shadow-neuma-small hover:shadow-neuma transition-all duration-200">
+                                    Add Event
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Upcoming Events -->
+                        <div class="neuma-card shadow-neuma rounded-2xl p-6">
+                            <h3 class="text-lg font-semibold text-neuma-text mb-4">Upcoming Events</h3>
+                            <div class="space-y-3">
+                                <!-- @MAP: upcomingEvents.map(event => ( -->
+                                <div class="neuma-card shadow-neuma-small rounded-xl p-4">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-3 h-3 bg-neuma-accent rounded-full"></div>
+                                        <div class="flex-1">
+                                            <p class="font-semibold text-neuma-text text-sm" data-bind="event.title">Anniversary</p>
+                                            <p class="text-xs text-neuma-text opacity-70" data-bind="event.date">Dec 14, 2024</p>
+                                        </div>
+                                        <i class="fas fa-heart text-neuma-accent text-sm"></i>
+                                    </div>
+                                </div>
+                                <div class="neuma-card shadow-neuma-small rounded-xl p-4">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-3 h-3 bg-neuma-secondary rounded-full"></div>
+                                        <div class="flex-1">
+                                            <p class="font-semibold text-neuma-text text-sm" data-bind="event.title">Date Night</p>
+                                            <p class="text-xs text-neuma-text opacity-70" data-bind="event.date">Dec 20, 2024</p>
+                                        </div>
+                                        <i class="fas fa-calendar text-neuma-secondary text-sm"></i>
+                                    </div>
+                                </div>
+                                <div class="neuma-card shadow-neuma-small rounded-xl p-4">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-3 h-3 bg-neuma-success rounded-full"></div>
+                                        <div class="flex-1">
+                                            <p class="font-semibold text-neuma-text text-sm" data-bind="event.title">Paris Trip</p>
+                                            <p class="text-xs text-neuma-text opacity-70" data-bind="event.date">Jan 15, 2025</p>
+                                        </div>
+                                        <i class="fas fa-plane text-neuma-success text-sm"></i>
+                                    </div>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: EventsSidebar -->
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: CalendarTab -->
+
+        <!-- @COMPONENT: ListsTab -->
+        <div id="listsContent" class="tab-content p-6">
+            <div class="max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- @COMPONENT: SharedLists -->
+                    <div class="space-y-6">
+                        <div class="neuma-card shadow-neuma rounded-2xl p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-neuma-text">Travel Wishlist</h3>
+                                <button class="neuma-button shadow-neuma-small p-2 rounded-xl text-neuma-text">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="space-y-3">
+                                <!-- @MAP: travelItems.map(item => ( -->
+                                <div class="flex items-center space-x-3 p-3 neuma-card shadow-neuma-small rounded-xl">
+                                    <input type="checkbox" class="text-neuma-accent rounded" data-mock="true">
+                                    <span class="flex-1 text-neuma-text" data-bind="item.name">Japan Cherry Blossom Season</span>
+                                    <i class="fas fa-map-marker-alt text-neuma-secondary text-sm"></i>
+                                </div>
+                                <div class="flex items-center space-x-3 p-3 neuma-card shadow-neuma-small rounded-xl">
+                                    <input type="checkbox" checked class="text-neuma-accent rounded" data-mock="true">
+                                    <span class="flex-1 text-neuma-text line-through opacity-50" data-bind="item.name">Paris, France</span>
+                                    <i class="fas fa-check text-neuma-success text-sm"></i>
+                                </div>
+                                <div class="flex items-center space-x-3 p-3 neuma-card shadow-neuma-small rounded-xl">
+                                    <input type="checkbox" class="text-neuma-accent rounded" data-mock="true">
+                                    <span class="flex-1 text-neuma-text" data-bind="item.name">Italian Coastal Road Trip</span>
+                                    <i class="fas fa-car text-neuma-accent text-sm"></i>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+
+                        <div class="neuma-card shadow-neuma rounded-2xl p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-neuma-text">Date Night Ideas</h3>
+                                <button class="neuma-button shadow-neuma-small p-2 rounded-xl text-neuma-text">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex items-center space-x-3 p-3 neuma-card shadow-neuma-small rounded-xl">
+                                    <input type="checkbox" class="text-neuma-accent rounded" data-mock="true">
+                                    <span class="flex-1 text-neuma-text" data-bind="item.name">Cooking class together</span>
+                                    <i class="fas fa-utensils text-neuma-secondary text-sm"></i>
+                                </div>
+                                <div class="flex items-center space-x-3 p-3 neuma-card shadow-neuma-small rounded-xl">
+                                    <input type="checkbox" class="text-neuma-accent rounded" data-mock="true">
+                                    <span class="flex-1 text-neuma-text" data-bind="item.name">Stargazing picnic</span>
+                                    <i class="fas fa-star text-neuma-accent text-sm"></i>
+                                </div>
+                                <div class="flex items-center space-x-3 p-3 neuma-card shadow-neuma-small rounded-xl">
+                                    <input type="checkbox" class="text-neuma-accent rounded" data-mock="true">
+                                    <span class="flex-1 text-neuma-text" data-bind="item.name">Local art gallery tour</span>
+                                    <i class="fas fa-palette text-neuma-success text-sm"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: SharedLists -->
+
+                    <!-- @COMPONENT: ListManagement -->
+                    <div class="space-y-6">
+                        <div class="neuma-card shadow-neuma rounded-2xl p-6">
+                            <h3 class="text-lg font-semibold text-neuma-text mb-4">Create New List</h3>
+                            <form class="space-y-4">
+                                <input type="text" placeholder="List name" class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text" data-mock="true">
+                                <select class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text">
+                                    <option data-mock="true">Travel</option>
+                                    <option data-mock="true">Date Ideas</option>
+                                    <option data-mock="true">Goals</option>
+                                    <option data-mock="true">Shopping</option>
+                                    <option data-mock="true">Custom</option>
+                                </select>
+                                <textarea placeholder="Description (optional)" class="neuma-input w-full px-4 py-3 rounded-xl text-neuma-text h-24 resize-none" data-mock="true"></textarea>
+                                <button type="button" class="w-full gradient-accent text-white py-3 rounded-xl font-semibold shadow-neuma-small hover:shadow-neuma transition-all duration-200">
+                                    Create List
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="neuma-card shadow-neuma rounded-2xl p-6">
+                            <h3 class="text-lg font-semibold text-neuma-text mb-4">Our Goals</h3>
+                            <div class="space-y-4">
+                                <div class="p-4 neuma-card shadow-neuma-small rounded-xl">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <span class="font-medium text-neuma-text" data-bind="goal.title">Save for House Down Payment</span>
+                                        <span class="text-sm text-neuma-success font-semibold" data-bind="goal.progress">75%</span>
+                                    </div>
+                                    <div class="w-full bg-neuma-surface rounded-full h-2">
+                                        <div class="bg-gradient-to-r from-neuma-success to-neuma-accent h-2 rounded-full" style="width: 75%"></div>
+                                    </div>
+                                    <p class="text-xs text-neuma-text opacity-70 mt-2" data-bind="goal.target">Target: $50,000</p>
+                                </div>
+
+                                <div class="p-4 neuma-card shadow-neuma-small rounded-xl">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <span class="font-medium text-neuma-text" data-bind="goal.title">Learn French Together</span>
+                                        <span class="text-sm text-neuma-secondary font-semibold" data-bind="goal.progress">40%</span>
+                                    </div>
+                                    <div class="w-full bg-neuma-surface rounded-full h-2">
+                                        <div class="bg-gradient-to-r from-neuma-secondary to-neuma-accent h-2 rounded-full" style="width: 40%"></div>
+                                    </div>
+                                    <p class="text-xs text-neuma-text opacity-70 mt-2" data-bind="goal.target">Target: Conversational level</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: ListManagement -->
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ListsTab -->
+
+        <!-- @COMPONENT: ChatTab -->
+        <div id="chatContent" class="tab-content p-6">
+            <div class="max-w-4xl mx-auto">
+                <div class="neuma-card shadow-neuma rounded-2xl h-[600px] flex flex-col">
+                    <!-- @COMPONENT: ChatHeader -->
+                    <div class="border-b border-neuma-surface p-4 rounded-t-2xl">
+                        <div class="flex items-center space-x-3">
+                            <div class="neuma-card shadow-neuma-small rounded-xl w-12 h-12 flex items-center justify-center">
+                                <i class="fas fa-comments text-neuma-accent"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-neuma-text">Our Private Chat</h3>
+                                <p class="text-sm text-neuma-text opacity-70">Just the two of us ❤️</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: ChatHeader -->
+
+                    <!-- @COMPONENT: ChatMessages -->
+                    <div class="flex-1 p-4 space-y-4 overflow-y-auto">
+                        <!-- @MAP: messages.map(message => ( -->
+                        <div class="flex justify-end">
+                            <div class="max-w-xs gradient-accent text-white p-3 rounded-2xl rounded-tr-md shadow-neuma-small">
+                                <p class="text-sm" data-bind="message.text">Can't wait for our anniversary dinner tomorrow! 😍</p>
+                                <span class="text-xs opacity-75" data-bind="message.time">2:15 PM</span>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-start">
+                            <div class="max-w-xs neuma-card shadow-neuma-small p-3 rounded-2xl rounded-tl-md">
+                                <p class="text-sm text-neuma-text" data-bind="message.text">Me too! I made reservations at that Italian place we talked about ❤️</p>
+                                <span class="text-xs text-neuma-text opacity-50" data-bind="message.time">2:18 PM</span>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <div class="max-w-xs gradient-accent text-white p-3 rounded-2xl rounded-tr-md shadow-neuma-small">
+                                <p class="text-sm" data-bind="message.text">Perfect! Should we add it to our calendar?</p>
+                                <span class="text-xs opacity-75" data-bind="message.time">2:20 PM</span>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-start">
+                            <div class="max-w-xs neuma-card shadow-neuma-small p-3 rounded-2xl rounded-tl-md">
+                                <p class="text-sm text-neuma-text" data-bind="message.text">Already did! 😘 Check the calendar tab</p>
+                                <span class="text-xs text-neuma-text opacity-50" data-bind="message.time">2:22 PM</span>
+                            </div>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                    <!-- @END_COMPONENT: ChatMessages -->
+
+                    <!-- @COMPONENT: ChatInput -->
+                    <div class="border-t border-neuma-surface p-4 rounded-b-2xl">
+                        <div class="flex items-center space-x-3">
+                            <input type="text" placeholder="Type your message..." class="flex-1 neuma-input px-4 py-3 rounded-xl text-neuma-text" data-mock="true">
+                            <button class="gradient-accent text-white p-3 rounded-xl shadow-neuma-small hover:shadow-neuma transition-all duration-200">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: ChatInput -->
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ChatTab -->
+    </div>
+    <!-- @END_COMPONENT: DashboardScreen -->
+
+    <script>
+        // TODO: Implement business logic, API calls, and state management
+        
+        (function() {
+            // Screen management
+            function showScreen(screenId) {
+                const screens = document.querySelectorAll('.app-screen');
+                screens.forEach(screen => screen.classList.remove('active'));
+                document.getElementById(screenId).classList.add('active');
+            }
+
+            // Tab management
+            function showTab(tabName) {
+                // Remove active class from all tabs and content
+                const tabs = document.querySelectorAll('[id$="Tab"]');
+                const contents = document.querySelectorAll('.tab-content');
+                
+                tabs.forEach(tab => tab.classList.remove('tab-active'));
+                contents.forEach(content => content.classList.remove('active'));
+                
+                // Add active class to selected tab and content
+                document.getElementById(tabName + 'Tab').classList.add('tab-active');
+                document.getElementById(tabName + 'Content').classList.add('active');
+                
+                // Update tab styling
+                tabs.forEach(tab => {
+                    if (tab.classList.contains('tab-active')) {
+                        tab.style.background = 'linear-gradient(135deg, #ff6b9d, #6c63ff)';
+                        tab.style.color = 'white';
+                    } else {
+                        tab.style.background = 'linear-gradient(145deg, #f0f0f3, #e8e8ed)';
+                        tab.style.color = '#5a5a5a';
+                    }
+                });
+            }
+
+            // Make functions globally accessible
+            window.showScreen = showScreen;
+            window.showTab = showTab;
+
+            // Initialize
+            showTab('calendar');
+            
+            // Add CSS for active states
+            const style = document.createElement('style');
+            style.textContent = `
+                .tab-content { display: none; }
+                .tab-content.active { display: block; }
+                .tab-active {
+                    background: linear-gradient(135deg, #ff6b9d, #6c63ff) !important;
+                    color: white !important;
+                }
+            `;
+            document.head.appendChild(style);
+        })();
+    </script>
+</body>
+</html>
